@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="محاكاة جراج سيارات ذكي ثلاثي الأبعاد مبنية بـ WebGL2 خام — مشروع Computer Graphics">
+  <meta name="theme-color" content="#070b14">
+  <title>Smart Garage 3D</title>
+  <meta name="claude:search" content="Interactive 3D smart parking garage simulator built with raw WebGL2 and hand-written GLSL shaders, with an Arabic right-to-left control panel. You drive four cars, open the roll-up door and entrance barrier, or let cars self-park along spline paths. Dark navy interface with day/night cycle, rain, shadows, reflections, bloom and a CCTV camera view. A computer graphics course project, similar to a parking or driving sandbox game.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===================== شاشة التحميل ===================== -->
+  <div id="loader">
+    <div class="loader-card">
+      <svg class="loader-logo" viewBox="0 0 120 120" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4f8cff"/>
+            <stop offset="1" stop-color="#2ad6a8"/>
+          </linearGradient>
+        </defs>
+        <path class="logo-roof" d="M14 52 L60 18 L106 52" fill="none" stroke="url(#lg1)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="26" y="52" width="68" height="48" rx="6" fill="none" stroke="url(#lg1)" stroke-width="6"/>
+        <g class="logo-door">
+          <rect x="36" y="60" width="48" height="6" rx="2" fill="#4f8cff"/>
+          <rect x="36" y="70" width="48" height="6" rx="2" fill="#3fa6e6"/>
+          <rect x="36" y="80" width="48" height="6" rx="2" fill="#33bfc8"/>
+          <rect x="36" y="90" width="48" height="6" rx="2" fill="#2ad6a8"/>
+        </g>
+      </svg>
+      <h1>Smart Garage <span>3D</span></h1>
+      <p class="loader-sub">محاكاة جراج السيارات الذكي — WebGL2</p>
+      <div class="loader-bar"><div id="loader-bar"></div></div>
+      <div class="loader-meta"><span id="loader-step">بنجهّز المحرك…</span><span id="loader-pct">0%</span></div>
+    </div>
+  </div>
+
+  <!-- ===================== لو المتصفح مش بيدعم WebGL2 ===================== -->
+  <div id="nogl" hidden>
+    <div class="nogl-card">
+      <div class="nogl-icon">⚠️</div>
+      <h2>المتصفح ده مش بيدعم WebGL2</h2>
+      <p>المشروع محتاج WebGL2 عشان يرسم المشهد ثلاثي الأبعاد. جرّب آخر نسخة من Chrome أو Edge أو Firefox، واتأكد إن "Hardware acceleration" شغال من الإعدادات.</p>
+      <p class="nogl-err" id="nogl-err"></p>
+    </div>
+  </div>
+
+  <div id="app">
+    <!-- ===================== اللوحة الجانبية ===================== -->
+    <aside id="panel" aria-label="لوحة التحكم">
+      <div class="panel-grip" id="panel-grip" aria-hidden="true"></div>
+      <header class="panel-head">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 13h10M7 16.5h10M7 20h10" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <div>
+            <h1>محاكاة جراج السيارات الذكي</h1>
+            <p>Computer Graphics — WebGL2 خام</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="btn-collapse" title="طي اللوحة" aria-label="طي اللوحة">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="garage" role="tab">🏢<span>الجراج</span></button>
+        <button class="tab" data-tab="cars" role="tab">🚗<span>السيارات</span></button>
+        <button class="tab" data-tab="camera" role="tab">🎥<span>الكاميرا</span></button>
+        <button class="tab" data-tab="env" role="tab">🌗<span>البيئة</span></button>
+        <button class="tab" data-tab="settings" role="tab">⚙️<span>الإعدادات</span></button>
+      </nav>
+
+      <div class="panel-body">
+        <!-- ===== تاب الجراج ===== -->
+        <section class="pane active" id="tab-garage">
+          <div class="group">
+            <div class="group-title"><span>باب الجراج</span><span class="badge" id="door-badge">مغلق</span></div>
+            <div class="meter"><div class="meter-fill" id="door-fill"></div></div>
+            <div class="row-between small muted"><span id="door-status">الباب مغلق</span><span id="door-pct">0%</span></div>
+            <div class="btn-row">
+              <button class="btn primary" id="btn-door-open">فتح الباب</button>
+              <button class="btn" id="btn-door-close">إغلاق الباب</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-autoclose" checked><span class="slider"></span><span class="lbl">إغلاق تلقائي بعد مرور العربيات</span></label>
+            <p class="hint">في حساس أمان: لو في عربية تحت الباب وهو بيقفل، بيقف ويرجع يفتح لوحده.</p>
+          </div>
+
+          <div class="group">
+            <div class="group-title"><span>بوابة الدخول (Barrier)</span><span class="badge" id="barrier-badge">مقفولة</span></div>
+            <div class="btn-row">
+              <button class="btn" id="btn-barrier">رفع / خفض البوابة</button>
+            </div>
+          </div>
+
+          <div class="group">
+            <div class="group-title"><span>الإضاءة</span></div>
+            <label class="switch"><input type="checkbox" id="chk-ceiling" checked><span class="slider"></span><span class="lbl">كشافات السقف</span></label>
+            <div class="range-row">
+              <span>شدة الإضاءة</span>
+              <input type="range" id="rng-dimmer" min="0" max="1.5" step="0.01" value="1">
+              <output id="out-dimmer">100%</output>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-neon" checked><span class="slider"></span><span class="lbl">لافتة النيون GARAGE</span></label>
+          </div>
+
+          <div class="group">
+            <div class="group-title"><span>أماكن الركن</span><span class="badge ok" id="spots-badge">4 / 6 فاضي</span></div>
+            <div class="spots-grid" id="spots-grid"></div>
+          </div>
+        </section>
+
+        <!-- ===== تاب السيارات ===== -->
+        <section class="pane" id="tab-cars">
+          <div class="group">
+            <div class="group-title"><span>اختار عربية</span><span class="muted small">1 – 4 / Tab</span></div>
+            <div class="car-list" id="car-list"></div>
+          </div>
+
+          <div class="group" id="sel-group">
+            <div class="group-title"><span id="sel-title">سيارة 1</span><span class="badge" id="sel-status">—</span></div>
+            <div class="drive-pad">
+              <button class="pad-btn up" data-hold="up" aria-label="للأمام">▲</button>
+              <button class="pad-btn left" data-hold="left" aria-label="شمال">◀</button>
+              <button class="pad-btn brake" data-hold="brake" aria-label="فرامل">⏹</button>
+              <button class="pad-btn right" data-hold="right" aria-label="يمين">▶</button>
+              <button class="pad-btn down" data-hold="down" aria-label="للخلف">▼</button>
+            </div>
+            <div class="btn-grid">
+              <button class="btn primary" id="btn-enter">⬇ دخول الجراج</button>
+              <button class="btn" id="btn-exit">⬆ خروج</button>
+              <button class="btn accent" id="btn-auto">🅿 ركن أوتوماتيك</button>
+              <button class="btn" id="btn-lights">💡 الأنوار</button>
+              <button class="btn" id="btn-horn">📯 كلاكس</button>
+              <button class="btn" id="btn-follow">🎯 تتبع بالكاميرا</button>
+            </div>
+            <div class="range-row color-row">
+              <span>لون العربية</span>
+              <input type="color" id="inp-color" value="#d72638">
+              <span class="muted small">بيتغير لايف</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== تاب الكاميرا ===== -->
+        <section class="pane" id="tab-camera">
+          <div class="group">
+            <div class="group-title"><span>وضع الكاميرا</span><span class="muted small">C للتبديل</span></div>
+            <div class="seg seg-5">
+              <button data-cam="orbit" class="active">حرة</button>
+              <button data-cam="chase">تتبع</button>
+              <button data-cam="fps">جوه العربية</button>
+              <button data-cam="top">من فوق</button>
+              <button data-cam="cctv">المراقبة</button>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>زوايا جاهزة</span></div>
+            <div class="btn-grid">
+              <button class="btn" data-preset="front">أمامية</button>
+              <button class="btn" data-preset="side">جانبية</button>
+              <button class="btn" data-preset="top">علوية</button>
+              <button class="btn" data-preset="reset">إعادة ضبط</button>
+            </div>
+            <label class="switch"><input type="checkbox" id="chk-autorotate"><span class="slider"></span><span class="lbl">دوران تلقائي</span></label>
+            <div class="range-row">
+              <span>زاوية الرؤية FOV</span>
+              <input type="range" id="rng-fov" min="30" max="85" step="1" value="50">
+              <output id="out-fov">50°</output>
+            </div>
+            <button class="btn wide" id="btn-intro">🎬 إعادة تشغيل المقدمة السينمائية</button>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>التحكم</span></div>
+            <ul class="hint-list">
+              <li><kbd>سحب</kbd> بالماوس = دوران حوالين المشهد (بقصور ذاتي)</li>
+              <li><kbd>العجلة</kbd> = زووم · <kbd>كليك</kbd> على عربية = اختيارها</li>
+              <li>على الموبايل: صباع للدوران، صباعين للزووم</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ===== تاب البيئة ===== -->
+        <section class="pane" id="tab-env">
+          <div class="group">
+            <div class="group-title"><span>الوقت</span><span class="badge" id="time-badge">17:36</span></div>
+            <input type="range" id="rng-time" class="time-range" min="0" max="24" step="0.05" value="17.6">
+            <div class="row-between small muted"><span>🌙 00:00</span><span>☀️ 12:00</span><span>🌙 24:00</span></div>
+            <label class="switch"><input type="checkbox" id="chk-autotime"><span class="slider"></span><span class="lbl">مرور الوقت تلقائي (T)</span></label>
+            <div class="range-row">
+              <span>سرعة الوقت</span>
+              <select id="sel-timespeed">
+                <option value="0.5">بطيء</option>
+                <option value="1.5" selected>عادي</option>
+                <option value="5">سريع</option>
+              </select>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>الطقس والجو</span></div>
+            <label class="switch"><input type="checkbox" id="chk-rain"><span class="slider"></span><span class="lbl">مطر 🌧️ (الأسفلت بيبقى مبلول وبيعكس)</span></label>
+            <div class="range-row">
+              <span>الضباب Fog</span>
+              <input type="range" id="rng-fog" min="0" max="1" step="0.01" value="0.35">
+              <output id="out-fog">35%</output>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>Post-processing</span></div>
+            <div class="range-row">
+              <span>Bloom</span>
+              <input type="range" id="rng-bloom" min="0" max="2" step="0.01" value="0.8">
+              <output id="out-bloom">0.80</output>
+            </div>
+            <div class="range-row">
+              <span>Exposure</span>
+              <input type="range" id="rng-exposure" min="0.3" max="2.5" step="0.01" value="1">
+              <output id="out-exposure">1.00</output>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== تاب الإعدادات ===== -->
+        <section class="pane" id="tab-settings">
+          <div class="group">
+            <div class="group-title"><span>جودة الرسم</span></div>
+            <div class="seg seg-3">
+              <button data-quality="low">منخفضة</button>
+              <button data-quality="medium" class="active">متوسطة</button>
+              <button data-quality="high">عالية</button>
+            </div>
+            <p class="hint">الجودة بتتحكم في دقة الظلال، الـ Bloom، الانعكاسات، ودقة الرسم.</p>
+            <label class="switch"><input type="checkbox" id="chk-shadows" checked><span class="slider"></span><span class="lbl">الظلال (Shadow Mapping)</span></label>
+            <label class="switch"><input type="checkbox" id="chk-reflect" checked><span class="slider"></span><span class="lbl">الانعكاسات (Planar Reflection)</span></label>
+            <label class="switch"><input type="checkbox" id="chk-fps" checked><span class="slider"></span><span class="lbl">عداد FPS</span></label>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>الصوت</span></div>
+            <label class="switch"><input type="checkbox" id="chk-mute"><span class="slider"></span><span class="lbl">كتم الصوت</span></label>
+            <div class="range-row">
+              <span>مستوى الصوت</span>
+              <input type="range" id="rng-volume" min="0" max="1" step="0.01" value="0.7">
+              <output id="out-volume">70%</output>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>وضع الشرح (Debug)</span><span class="muted small">مفيد في المناقشة</span></div>
+            <label class="switch"><input type="checkbox" id="chk-wire"><span class="slider"></span><span class="lbl">Wireframe</span></label>
+            <label class="switch"><input type="checkbox" id="chk-normals"><span class="slider"></span><span class="lbl">عرض الـ Normals كألوان</span></label>
+            <label class="switch"><input type="checkbox" id="chk-bbox"><span class="slider"></span><span class="lbl">Bounding Boxes (التصادم)</span></label>
+            <label class="switch"><input type="checkbox" id="chk-paths"><span class="slider"></span><span class="lbl">مسارات Catmull-Rom</span></label>
+          </div>
+          <div class="group">
+            <div class="group-title"><span>معلومات</span></div>
+            <p class="small muted" id="gpu-info">—</p>
+            <button class="btn wide" id="btn-shortcuts">⌨️ اختصارات الكيبورد</button>
+            <a class="btn wide" href="readme.html" style="margin-top:8px;text-decoration:none">📖 شرح المشروع (README)</a>
+          </div>
+        </section>
+      </div>
+
+      <footer class="panel-foot">
+        <span>مشروع Computer Graphics</span>
+        <span class="dot">•</span>
+        <span>بدون أي مكتبات 3D</span>
+      </footer>
+    </aside>
+
+    <!-- ===================== منطقة الرسم ===================== -->
+    <main id="stage">
+      <canvas id="gl" tabindex="0" aria-label="المشهد ثلاثي الأبعاد"></canvas>
+
+      <div id="cctv-overlay" hidden>
+        <div class="cctv-top"><span class="rec">● REC</span><span>CAM-01 · GARAGE INT.</span></div>
+        <div class="cctv-bottom"><span id="cctv-time">00:00:00</span><span>SMART GARAGE SECURITY</span></div>
+        <div class="cctv-corners"></div>
+      </div>
+
+      <header id="hud-top">
+        <button class="hud-btn" id="panel-toggle" title="اللوحة" aria-label="إظهار/إخفاء اللوحة">☰</button>
+        <div class="chip" id="chip-door"><i class="dot-ind red"></i><span>الباب: مغلق</span></div>
+        <div class="chip" id="chip-car"><i class="dot-ind" id="chip-car-dot"></i><span>السيارة: 1</span></div>
+        <div class="chip" id="chip-spots"><span>🅿 فاضي: 4/6</span></div>
+        <div class="chip" id="chip-time"><span>🕔 17:36</span></div>
+        <button class="hud-btn" id="btn-help" title="الاختصارات (?)" aria-label="الاختصارات">?</button>
+      </header>
+
+      <div id="toasts" aria-live="polite"></div>
+
+      <div id="speedo">
+        <div class="spd-num"><span id="spd-val">0</span><small>كم/س</small></div>
+        <div class="gears">
+          <span class="gear" data-g="P">P</span><span class="gear" data-g="R">R</span><span class="gear" data-g="N">N</span><span class="gear" data-g="D">D</span>
+        </div>
+        <div id="sensor" hidden>
+          <div class="sensor-bars"><i></i><i></i><i></i><i></i><i></i></div>
+          <span id="sensor-dist">—</span>
+        </div>
+      </div>
+
+      <div id="minimap-wrap">
+        <canvas id="minimap" width="220" height="200"></canvas>
+        <span class="mm-label">خريطة مصغرة</span>
+      </div>
+
+      <div id="fps"><b id="fps-val">60</b> FPS · <span id="fps-calls">0</span> draw · <span id="fps-tris">0</span> tris</div>
+
+      <div id="joystick" hidden><div id="joy-knob"></div></div>
+      <div id="mobile-actions" hidden>
+        <button class="m-btn" data-hold="brake">⏹</button>
+        <button class="m-btn" id="m-lights">💡</button>
+        <button class="m-btn" id="m-horn">📯</button>
+      </div>
+
+      <button id="skip-intro" hidden>تخطي المقدمة ⏭</button>
+    </main>
+  </div>
+
+  <!-- ===================== نافذة الاختصارات ===================== -->
+  <div class="modal" id="modal-help" hidden>
+    <div class="modal-card">
+      <div class="modal-head"><h2>⌨️ اختصارات الكيبورد</h2><button class="icon-btn" id="btn-help-close" aria-label="إغلاق">✕</button></div>
+      <div class="keys-grid">
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / الأسهم</div><div>قيادة العربية المختارة</div>
+        <div><kbd>Space</kbd></div><div>فرامل</div>
+        <div><kbd>1</kbd>–<kbd>4</kbd> · <kbd>Tab</kbd></div><div>اختيار عربية / اللي بعدها</div>
+        <div><kbd>P</kbd></div><div>ركن أوتوماتيك</div>
+        <div><kbd>L</kbd></div><div>أنوار العربية</div>
+        <div><kbd>H</kbd></div><div>كلاكس</div>
+        <div><kbd>O</kbd></div><div>فتح/قفل باب الجراج</div>
+        <div><kbd>G</kbd></div><div>رفع/خفض البوابة</div>
+        <div><kbd>C</kbd></div><div>تغيير وضع الكاميرا</div>
+        <div><kbd>R</kbd></div><div>إعادة ضبط الكاميرا</div>
+        <div><kbd>T</kbd></div><div>تشغيل/إيقاف مرور الوقت</div>
+        <div><kbd>F</kbd></div><div>ملء الشاشة</div>
+        <div><kbd>Esc</kbd></div><div>إيقاف مؤقت</div>
+        <div><kbd>?</kbd> / <kbd>F1</kbd></div><div>النافذة دي</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== قائمة الإيقاف المؤقت ===================== -->
+  <div class="modal" id="pause" hidden>
+    <div class="modal-card pause-card">
+      <h2>⏸ متوقف مؤقتًا</h2>
+      <p class="muted">المحاكاة واقفة، بس الكاميرا لسه شغالة.</p>
+      <div class="pause-actions">
+        <button class="btn primary wide" id="btn-resume">▶ استكمال</button>
+        <button class="btn wide" id="btn-reset">↺ إعادة ضبط المشهد</button>
+        <button class="btn wide" id="btn-pause-help">⌨️ الاختصارات</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

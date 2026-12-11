@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملفات المشروع — Smart Garage 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#070b14; --card:#0f1626; --line:rgba(255,255,255,.08); --text:#e7ecf7; --muted:#8b97b0; --accent:#4f8cff; --accent-2:#2ad6a8; --warn:#ffb545; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; color: var(--text); min-height: 100vh;
+    background: radial-gradient(1200px 600px at 80% -10%, rgba(79,140,255,.18), transparent 60%),
+                radial-gradient(900px 500px at 0% 110%, rgba(42,214,168,.12), transparent 60%), var(--bg);
+    display: flex; align-items: center; justify-content: center; padding: 40px 18px;
+  }
+  .wrap { width: 100%; max-width: 860px; }
+  header { text-align: center; margin-bottom: 34px; }
+  .logo { width: 72px; height: 72px; border-radius: 20px; margin: 0 auto 16px; display: grid; place-items: center; font-size: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 12px 40px rgba(79,140,255,.35); }
+  h1 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { color: var(--muted); margin-top: 8px; font-size: 16px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
+  .chip { font-size: 12.5px; padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.03); color: #b9c6e4; }
+  .grid { display: grid; gap: 14px; }
+  .file { display: flex; align-items: center; gap: 16px; padding: 18px 20px; border-radius: 18px; background: var(--card); border: 1px solid var(--line);
+    transition: transform .2s, border-color .2s, box-shadow .2s; }
+  .file:hover { transform: translateY(-2px); border-color: rgba(79,140,255,.45); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .ic { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex-shrink: 0; direction: ltr; }
+  .ic.html { background: rgba(255,112,67,.14); color: #ff8a65; border: 1px solid rgba(255,112,67,.35); }
+  .ic.css  { background: rgba(79,140,255,.14); color: #7fb0ff; border: 1px solid rgba(79,140,255,.35); }
+  .ic.js   { background: rgba(255,214,0,.12); color: #ffd84d; border: 1px solid rgba(255,214,0,.32); }
+  .ic.md   { background: rgba(42,214,168,.12); color: #5ff0c6; border: 1px solid rgba(42,214,168,.32); }
+  .info { flex: 1; min-width: 0; }
+  .name { font-weight: 800; font-size: 17px; direction: ltr; text-align: right; }
+  .desc { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .size { color: #6f7c97; font-size: 12.5px; margin-top: 4px; direction: ltr; text-align: right; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 12px; font-family: inherit; font-weight: 700; font-size: 14px;
+    text-decoration: none; color: #fff; background: rgba(255,255,255,.06); border: 1px solid var(--line); transition: background .2s; white-space: nowrap; }
+  .btn:hover { background: rgba(79,140,255,.22); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), #3a6fe0); border: 0; box-shadow: 0 8px 24px rgba(79,140,255,.35); padding: 14px 28px; font-size: 16px; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 28px; }
+  .note { margin-top: 26px; padding: 14px 18px; border-radius: 14px; background: rgba(255,181,69,.08); border: 1px solid rgba(255,181,69,.28); color: #f3d6a2; font-size: 14px; line-height: 1.8; }
+  footer { text-align: center; color: #5c6884; font-size: 13px; margin-top: 26px; }
+  @media (max-width: 560px) { .file { flex-wrap: wrap; } .file .btn { width: 100%; justify-content: center; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🚗</div>
+    <h1>ملفات مشروع <span>Smart Garage 3D</span></h1>
+    <p>محاكاة جراج سيارات ذكي ثلاثي الأبعاد — WebGL2 خام بدون أي مكتبات</p>
+    <div class="chips">
+      <span class="chip">Shadow Mapping</span><span class="chip">Planar Reflection</span><span class="chip">Bloom + ACES</span>
+      <span class="chip">Scene Graph</span><span class="chip">Catmull-Rom</span><span class="chip">OBB / SAT</span><span class="chip">Instancing</span>
+    </div>
+  </header>
+
+  <div class="grid" id="files"></div>
+
+  <div class="actions">
+    <a class="btn primary" href="index.html">▶ فتح المشروع</a>
+    <a class="btn" href="README.md" target="_blank">📖 شرح المشروع (README)</a>
+  </div>
+
+  <div class="note">
+    💡 حط الملفات <b>index.html</b> و <b>style.css</b> و <b>script.js</b> في <b>نفس الفولدر</b>، وافتح <b>index.html</b> بأي متصفح حديث (Chrome / Edge / Firefox).
+    المشروع محتاج متصفح بيدعم <b>WebGL2</b> — ومش محتاج إنترنت غير لتحميل خط Cairo (لو مفيش نت هيستخدم خط النظام).
+  </div>
+
+  <footer>مشروع Computer Graphics · كل الأشكال والخامات متولدة بالكود</footer>
+</div>
+
+<script>
+  const FILES = [
+    { name: 'index.html', type: 'html', label: 'HTML', desc: 'هيكل الصفحة: لوحة التحكم، الـ HUD، شاشة التحميل والنوافذ' },
+    { name: 'style.css', type: 'css', label: 'CSS', desc: 'التصميم: الثيم الداكن، RTL، الأنيميشن والتجاوب مع الموبايل' },
+    { name: 'script.js', type: 'js', label: 'JS', desc: 'المحرك كله: WebGL2 + Shaders + فيزياء + كاميرا + صوت' },
+    { name: 'README.md', type: 'md', label: 'MD', desc: 'شرح المفاهيم وأماكنها في الكود + الأسئلة المتوقعة في المناقشة' },
+  ];
+  const fmt = (b) => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+  const box = document.getElementById('files');
+  box.innerHTML = FILES.map((f) => `
+    <div class="file">
+      <div class="ic ${f.type}">${f.label}</div>
+      <div class="info">
+        <div class="name">${f.name}</div>
+        <div class="desc">${f.desc}</div>
+        <div class="size" data-size="${f.name}">—</div>
+      </div>
+      <a class="btn" href="${f.name}" download>⬇ تحميل</a>
+    </div>`).join('');
+  // حجم الملف + عدد السطور (بيشتغل لو الصفحة متفتحة من سيرفر؛ من file:// ممكن المتصفح يمنعه)
+  FILES.forEach(async (f) => {
+    try {
+      const r = await fetch(f.name, { cache: 'no-store' });
+      if (!r.ok) return;
+      const t = await r.text();
+      const bytes = new Blob([t]).size, lines = t.split('\n').length;
+      document.querySelector(`[data-size="${f.name}"]`).textContent = `${fmt(bytes)} · ${lines.toLocaleString('en')} lines`;
+    } catch (e) { /* file:// — نسيبها "—" */ }
+  });
+</script>
+</body>
+</html>
